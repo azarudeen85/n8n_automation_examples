@@ -1,0 +1,180 @@
+{
+  "name": "Google Sheets to Gmail Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c48de32c-d6aa-4d38-b58f-16e4c1ab51f3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1aS90RyFpJ9nuxqfStFqrDEAZciibFlR5tTy2wxSN834",
+          "mode": "list",
+          "cachedResultName": "Student_Course_Report",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aS90RyFpJ9nuxqfStFqrDEAZciibFlR5tTy2wxSN834/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Students",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aS90RyFpJ9nuxqfStFqrDEAZciibFlR5tTy2wxSN834/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "87134667-f3d4-453a-ba3c-28eb4065fb75",
+      "name": "Google Sheets to Gmail Automation",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZmIaM2muT2VRDxIh",
+          "name": "Google Sheets - Student Report"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1a43b449-3593-4a85-a227-01f0ebf31ad0",
+              "leftValue": "={{ $json.Student_ID }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f8b7af1d-5461-4949-93d8-02e219e1796d",
+      "name": "Validate Student Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n // 1. Get all student records\nconst students = $input.all().map(item => item.json);\n\n// 2. Prevent empty email generation\nif (students.length === 0) {\n  return [];\n}\n\n// 3. Calculate student status counts\nconst total = students.length;\n\nconst normalizeStatus = value =>\n  String(value ?? '').trim().toLowerCase();\n\nconst completed = students.filter(\n  s => normalizeStatus(s.Status) === 'completed'\n).length;\n\nconst inProgress = students.filter(\n  s => normalizeStatus(s.Status) === 'in progress'\n).length;\n\nconst pending = students.filter(\n  s => normalizeStatus(s.Status) === 'pending'\n).length;\n\nconst other = total - completed - inProgress - pending;\n\n// 4. Escape HTML special characters\nconst escapeHtml = value =>\n  String(value ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\n// 5. Generate dynamic email subject\nconst subject = `Student Course Report - ${total} Students`;\n\n// 6. Generate HTML table rows\nconst tableRows = students.map((student, index) => `\n  <tr>\n    <td>${index + 1}</td>\n    <td>${escapeHtml(student.Student_ID)}</td>\n    <td>${escapeHtml(student.Name)}</td>\n    <td>${escapeHtml(student.Course)}</td>\n    <td>${escapeHtml(student.Status)}</td>\n  </tr>\n`).join('');\n\n// 7. Generate HTML email body\nconst body = `\n<div style=\"font-family: Arial, sans-serif; color: #333;\">\n\n  <h2 style=\"color: #1a73e8;\">\n    Student Course Report\n  </h2>\n\n  <p>Hi,</p>\n\n  <p>\n    Here is the latest student course summary\n    retrieved from Google Sheets.\n  </p>\n\n  <h3>Summary</h3>\n\n  <ul>\n    <li>Total Students: ${total}</li>\n    <li>Completed: ${completed}</li>\n    <li>In Progress: ${inProgress}</li>\n    <li>Pending: ${pending}</li>\n    ${other > 0 ? `<li>Other Status: ${other}</li>` : ''}\n  </ul>\n\n  <h3>Student Details</h3>\n\n  <table border=\"1\" cellpadding=\"10\" cellspacing=\"0\"\n    style=\"border-collapse: collapse; width: 100%;\">\n\n    <thead style=\"background-color: #1a73e8; color: white;\">\n      <tr>\n        <th>S.No</th>\n        <th>Student ID</th>\n        <th>Name</th>\n        <th>Course</th>\n        <th>Status</th>\n      </tr>\n    </thead>\n\n    <tbody>\n      ${tableRows}\n    </tbody>\n\n  </table>\n\n  <p>Regards,<br>\n  <strong>Your Automation Bot</strong></p>\n\n  <hr>\n\n  <p style=\"font-size: 12px; color: #777;\">\n    This is an automated email generated using n8n\n    and Google Sheets.\n  </p>\n\n</div>\n`;\n\n// 8. Return one consolidated JSON item\nreturn [\n  {\n    json: {\n      subject,\n      body,\n      totalStudents: total,\n      completed,\n      inProgress,\n      pending,\n      other\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "4afb1322-a392-4224-83a1-84892981a25b",
+      "name": "Generate Email Content"
+    },
+    {
+      "parameters": {
+        "sendTo": "kmdazar@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "87bf3db8-0e11-4298-9465-acf6619279ca",
+      "name": "Send Student Report",
+      "webhookId": "3faaeb21-c4ea-49ee-a906-028241b79255",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5Acgf085p0vvQ1PN",
+          "name": "Gmail - Student Report"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets to Gmail Automation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets to Gmail Automation": {
+      "main": [
+        [
+          {
+            "node": "Validate Student Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Student Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email Content": {
+      "main": [
+        [
+          {
+            "node": "Send Student Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c172eff0-9ba6-44db-b743-e2b43566248f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "418a85e4a0059a00ebeeb0369d20373789d3bd3f35731af30ac618f9ea01b066"
+  },
+  "nodeGroups": [],
+  "id": "oCkZrDinTviIUKcc",
+  "tags": []
+}

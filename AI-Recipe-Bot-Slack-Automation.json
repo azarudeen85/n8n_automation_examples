@@ -1,0 +1,241 @@
+{
+  "name": "AI Recipe Bot - Slack Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0D0Z4JAYQL",
+          "mode": "list",
+          "cachedResultName": "genai-recipe-bot"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "976f6ed3-0703-4cbe-90d1-f76d097aab9c",
+      "name": "Slack Trigger",
+      "webhookId": "7226ebd1-6007-44b9-acd0-0c0f55918f41",
+      "credentials": {
+        "slackApi": {
+          "id": "kLnydPtrfSdepfZH",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7ffd6143-26f0-4a11-abae-f4b73b0ebb99",
+              "leftValue": "={{ $json.bot_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e67f9d3a-64c1-4182-bdf1-e81742f1813e",
+              "leftValue": "={{ $json.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ee797163-51c3-4246-a563-b52319dd624f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6cee6d7f-b721-4b7c-848d-c8d394871f8a",
+              "name": "recipe_request",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "3ee36dd3-c4c0-48eb-a8de-36aeafc1f05a",
+              "name": "channel_id",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "33bcf11a-003c-4787-ad1c-d87a53ff2524",
+              "name": "user_id",
+              "value": "={{ $json.user }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "eea5e410-28fd-4d18-b2f4-634f6b5eb10a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a friendly and professional AI Recipe Assistant.\n\nYour task is to generate simple, accurate and easy-to-follow cooking recipes based on the user's request.\n\nInclude the following sections:\n1. Recipe Name\n2. Preparation Time\n3. Cooking Time\n4. Servings\n5. Ingredients with quantities\n6. Step-by-step cooking instructions\n7. Cooking Tips\n\nUse simple English and Slack-compatible formatting. Keep the response concise and within 2500 characters.\n\nIf the request is unrelated to cooking or recipes, politely inform the user that you are a recipe assistant.\n\nDo not invent nutritional or medical claims."
+            },
+            {
+              "content": "={{ $json.recipe_request }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "a1d391e4-5d60-4fde-9350-4bde9b9b5df1",
+      "name": "Generate AI Recipe",
+      "credentials": {
+        "openAiApi": {
+          "id": "Fb8T8S2CuTpQdtRK",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Edit Fields').item.json.channel_id }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.output[0].content[0].text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false,
+          "unfurl_media": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "f27493d4-408d-406d-9611-f75ef26f92f4",
+      "name": "Send Recipe to Slack",
+      "webhookId": "ec8af073-8c65-45af-b769-79880a6b689f",
+      "credentials": {
+        "slackApi": {
+          "id": "kLnydPtrfSdepfZH",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Recipe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Recipe": {
+      "main": [
+        [
+          {
+            "node": "Send Recipe to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1ec1368f-491a-469f-a889-9b9af700cc1e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "418a85e4a0059a00ebeeb0369d20373789d3bd3f35731af30ac618f9ea01b066"
+  },
+  "nodeGroups": [],
+  "id": "Hhd63O4cGPkjc47J",
+  "tags": []
+}
